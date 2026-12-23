@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Sync Rex.app's portable settings between the macOS preferences of this
+machine and config/rex/app-settings.json in this repo.
+
+Rex.app keeps its settings next to machine state (window frames, sessions),
+so only the keys listed in KEYS are synced.
+"""
+import json
+import os
+import plistlib
+import subprocess
+import sys
+
+DOMAIN = os.environ.get("REX_DEFAULTS_DOMAIN", "com.superlogical.rex")
+REPO = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.realpath(__file__))),
+    "config", "rex", "app-settings.json",
+)
+
+KEYS = [
+    "Workspace.activityGrouping",
+    "Workspace.animationStyle",
+    "Workspace.appIcon",
+    "Workspace.appIconVisibility",
+    "Workspace.appearance",
+    "Workspace.customThemes",
+    "Workspace.darkThemeID",
+    "Workspace.lightThemeID",
+    "Workspace.sidebarPosition",
+    "Workspace.sidebarShowsActivity",
+    "Workspace.sidebarWidth",
+    "Workspace.tabIconTintMode",
+    "Workspace.tabStyle",
+    "Workspace.terminalSmoothScrolling",
+]
+# Rex stores these as JSON inside a data value; the repo keeps the JSON readable.
+JSON_DATA_KEYS = {"Workspace.customThemes"}
+
+
+def usage():
+    name = os.path.basename(sys.argv[0])
+    sys.exit(
+        f"Usage: {name} <pull|push>\n\n"
+        f"  pull  Copy the portable settings of {DOMAIN} into {REPO}\n"
+        f"  push  Write the settings in {REPO} to {DOMAIN} (other keys untouched)"
+    )
+
+
+def read_live():
+    out = subprocess.run(
+        ["defaults", "export", DOMAIN, "-"], capture_output=True, check=True
+    ).stdout
+    return plistlib.loads(out)
+
+
+def pull():
+    live = read_live()
+    settings = {}
+    for key in KEYS:
+        if key not in live:
+            continue
+        value = live[key]
+        if key in JSON_DATA_KEYS:
+            value = json.loads(value)
+        settings[key] = value
+    if not settings:
+        sys.exit(f"no Rex settings found in {DOMAIN}")
+    with open(REPO, "w") as f:
+        json.dump(settings, f, indent=2, sort_keys=True)
+        f.write("\n")
+    print(f"pulled {len(settings)} settings -> {REPO}")
+
+
+def defaults_args(key, value):
+    if key in JSON_DATA_KEYS:
+        raw = json.dumps(value, separators=(",", ":")).encode()
+        return ["-data", raw.hex()]
+    if isinstance(value, bool):
+        return ["-bool", "true" if value else "false"]
+    if isinstance(value, int):
+        return ["-int", str(value)]
+    if isinstance(value, float):
+        return ["-float", repr(value)]
+    if isinstance(value, str):
+        return ["-string", value]
+    sys.exit(f"{key}: cannot write a value of type {type(value).__name__}")
+
+
+def rex_is_running():
+    return subprocess.run(["pgrep", "-xq", "Rex"]).returncode == 0
+
+
+def push():
+    if not os.path.isfile(REPO):
+        sys.exit(f"no repo settings file at {REPO}")
+    with open(REPO) as f:
+        settings = json.load(f)
+    unknown = sorted(set(settings) - set(KEYS))
+    if unknown:
+        sys.exit(f"{REPO} has keys this script does not sync: {', '.join(unknown)}")
+    for key, value in settings.items():
+        subprocess.run(
+            ["defaults", "write", DOMAIN, key, *defaults_args(key, value)], check=True
+        )
+    print(f"pushed {len(settings)} settings -> {DOMAIN}")
+    if rex_is_running():
+        print("Rex.app is running: quit and reopen it to load them")
+
+
+if len(sys.argv) != 2 or sys.argv[1] not in ("pull", "push"):
+    usage()
+{"pull": pull, "push": push}[sys.argv[1]]()
