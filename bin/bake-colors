@@ -440,6 +440,14 @@ GHOSTTY_COLORS="$GHOSTTY_COLORS" awk '
 echo "  Updated: config/ghostty/config.ghostty (between markers)"
 
 echo ""
+echo "Updating Rex theme..."
+# Rex has no theme file format of its own; it imports Ghostty themes via
+# `rex do client.theme.import path=...`, and re-import is needed after a change.
+mkdir -p "$DOTFILES_DIR/config/rex/themes"
+printf '%s\n' "$GHOSTTY_COLORS" > "$DOTFILES_DIR/config/rex/themes/tokyonight-1337"
+echo "  Updated: config/rex/themes/tokyonight-1337"
+
+echo ""
 echo "Updating Claude Code theme..."
 mkdir -p "$DOTFILES_DIR/config/claude/themes"
 cat > "$DOTFILES_DIR/config/claude/themes/lad1337-neon.json" << EOF
@@ -475,7 +483,9 @@ echo "  - k9s"
 echo "  - bat"
 echo "  - iTerm2"
 echo "  - Ghostty"
+echo "  - Rex"
 echo "  - Claude Code"
 echo ""
 echo "Note: Restart apps to see changes."
 echo "      For iTerm2 run: open config/iterm/tokyonight-1337.itermcolors"
+echo "      For Rex run: rex do client.theme.import path=$DOTFILES_DIR/config/rex/themes/tokyonight-1337"
