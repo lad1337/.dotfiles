@@ -79,3 +79,15 @@
       description: Bake colors
     - command: ~/.dotfiles/bin/_supacode-sync push
       description: Sync Supacode global settings
+    - command: |
+        cat <<'EOF'
+
+        Rex: finish by hand
+          1. Load the config:  rex config reload   (then quit and reopen Rex.app)
+          2. Turn on Remote Control in Rex.app's settings
+          3. Import the theme: rex do client.theme.import path=~/.dotfiles/config/rex/themes/tokyonight-1337
+          4. Select the imported theme in Rex.app's settings
+
+        EOF
+      description: Rex manual steps
+      stdout: true
