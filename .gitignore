@@ -2,3 +2,5 @@ vim/plugged
 .DS_Store
 .claude
 config/ghostty/config.ghostty.tmp
+
+**/.claude/settings.local.json
