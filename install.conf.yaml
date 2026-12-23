@@ -50,6 +50,8 @@
     - kubectl
     - k9s
     - nvm
+- cask:
+    - rex-app
 - shell:
     - command: curl -fsSL https://raw.githubusercontent.com/getnf/getnf/main/install.sh | bash
       description: Install get Nerdfont
