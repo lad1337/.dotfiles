@@ -164,8 +164,9 @@ local function create(repo, name)
     ok, err = git(repo.root, "worktree", "add", path, name)
   else
     git(repo.root, "fetch", "origin")
-    local base = git(repo.root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or "HEAD"
-    ok, err = git(repo.root, "worktree", "add", "--no-track", "-b", name, path, base)
+    local base = git(repo.root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    -- Tracking makes `git pull` follow the default branch; push.default=current keeps pushes on the branch's own name.
+    ok, err = git(repo.root, "worktree", "add", base and "--track" or "--no-track", "-b", name, path, base or "HEAD")
   end
   if not ok then
     error("worktree: " .. err)
